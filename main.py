@@ -70,7 +70,12 @@ def on_batch(state, batch):
         if s is not None and s > 0.005:
             ranked.append((s, symbol))
     ranked.sort(reverse=True)
-    wanted = [symbol for _, symbol in ranked[:3]]
+    # Breadth filter: a lone green symbol in a red market is usually a
+    # trap, so demand either broad strength or a very strong leader.
+    if len(ranked) < 3 and not (ranked and ranked[0][0] > 0.03):
+        wanted = []
+    else:
+        wanted = [symbol for _, symbol in ranked[:3]]
 
     # Rotate out of anything no longer wanted.
     for symbol, holding in list(held.items()):
