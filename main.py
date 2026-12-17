@@ -18,6 +18,8 @@ ENTRY_SEQ = {}
 REBALANCE_EVERY = 6
 MAX_HOLD_BARS = 42
 STOP_RATIO = 0.94
+# Take profit on a fast +18% run: hourly memecoin spikes mean-revert hard.
+TAKE_PROFIT_RATIO = 1.18
 
 
 def momentum(closes, lookback):
@@ -50,7 +52,10 @@ def on_batch(state, batch):
     for symbol, holding in list(held.items()):
         value = state.value(symbol, holding.qty)
         m12 = momentum(HISTORY.get(symbol, []), 12)
-        stop = holding.cost > 0 and value < STOP_RATIO * holding.cost
+        stop = holding.cost > 0 and (
+            value < STOP_RATIO * holding.cost
+            or value > TAKE_PROFIT_RATIO * holding.cost
+        )
         stale = seq - ENTRY_SEQ.get(symbol, seq) >= MAX_HOLD_BARS
         dead = m12 is not None and m12 < -0.01
         if stop or stale or dead:
